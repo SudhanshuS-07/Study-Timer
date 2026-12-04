@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Timer</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eef2ff;color:#172554;font:16px system-ui;display:grid;place-items:center;min-height:100vh;padding:20px}main{background:white;padding:32px;border-radius:20px;width:min(100%,460px);text-align:center}#clock{font-size:clamp(48px,14vw,80px);font-variant-numeric:tabular-nums;margin:24px 0}button{font:inherit;padding:12px;border:1px solid #a5b4fc;border-radius:8px;background:white;color:#172554;cursor:pointer}button[aria-pressed=true],#start{background:#4338ca;color:white}button:focus-visible{outline:3px solid #818cf8;outline-offset:3px}.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+</style></head><body><main><h1>Study Timer</h1><div class="controls"><button id="study" aria-pressed="true">Study · 25 min</button><button id="break" aria-pressed="false">Break · 5 min</button></div><div id="clock" role="timer">25:00</div><div class="controls"><button id="start">Start</button><button id="reset">Reset</button></div><p id="status" role="status">Ready.</p><p>Completed study sessions: <strong id="count">0</strong></p></main><script>
+const $=id=>document.getElementById(id);
+const durations={study:1500000,break:300000};
+let mode='study',remaining=durations.study,deadline=0,interval=null,count=0;
+try{const n=Number(localStorage.getItem('studyTimerCount'));if(Number.isSafeInteger(n)&&n>=0)count=n}catch{}
+function render(){const seconds=Math.ceil(remaining/1000);$('clock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');$('count').textContent=count;$('start').textContent=interval===null?'Start':'Pause';$('study').setAttribute('aria-pressed',String(mode==='study'));$('break').setAttribute('aria-pressed',String(mode==='break'))}
+function stop(){if(interval!==null)clearInterval(interval);interval=null}
+function tick(){remaining=Math.max(0,deadline-Date.now());if(remaining===0){stop();let message=mode==='study'?'Study session complete!':'Break complete!';if(mode==='study'){count++;try{localStorage.setItem('studyTimerCount',String(count))}catch{message+=' Session count could not be saved.'}}$('status').textContent=message}render()}
+function select(next){stop();mode=next;remaining=durations[mode];$('status').textContent='Ready.';render()}
+$('study').onclick=()=>select('study');$('break').onclick=()=>select('break');$('reset').onclick=()=>select(mode);
+$('start').onclick=()=>{if(interval!==null){tick();if(interval!==null){stop();$('status').textContent='Paused.'}}else{if(remaining===0)remaining=durations[mode];deadline=Date.now()+remaining;interval=setInterval(tick,200);$('status').textContent=mode==='study'?'Studying…':'Taking a break…'}render()};render();
+</script></body></html>
